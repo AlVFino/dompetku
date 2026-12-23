@@ -56,6 +56,21 @@ class User extends Authenticatable
         return $this->hasMany(Transaction::class);
     }
 
+    public function savingsMutations(): HasMany
+    {
+        return $this->hasMany(SavingsMutation::class);
+    }
+
+    public function tabungans(): HasMany
+    {
+        return $this->hasMany(Tabungan::class);
+    }
+
+    public function tabunganTransaksis(): HasMany
+    {
+        return $this->hasMany(TabunganTransaksi::class);
+    }
+
     public function budgetAllocations(): HasMany
     {
         return $this->hasMany(BudgetAllocation::class);
@@ -64,9 +79,14 @@ class User extends Authenticatable
     public function currentBalance(): float
     {
         $totals = $this->transactions()
-            ->selectRaw("type, SUM(amount) as total")
-            ->groupBy('type')
-            ->pluck('total', 'type');
+            ->leftJoin('categories', 'transactions.category_id', '=', 'categories.id')
+            ->where(function ($query) {
+                $query->whereNull('categories.is_savings')
+                    ->orWhere('categories.is_savings', false);
+            })
+            ->selectRaw('transactions.type, SUM(transactions.amount) as total')
+            ->groupBy('transactions.type')
+            ->pluck('total', 'transactions.type');
 
         return (float) $this->opening_balance
             + (float) ($totals['income'] ?? 0)

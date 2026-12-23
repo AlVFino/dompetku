@@ -1,24 +1,67 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#15966b">
-    <title>Offline · Dompetku</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="title" content="InfyBonus">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <style>
-        * { box-sizing: border-box; }
-        body { min-height: 100vh; display: grid; place-items: center; margin: 0; padding: 24px; color: #17231e; background: #f7f9f8; font: 16px 'Segoe UI', Arial, sans-serif; text-align: center; }
-        main { max-width: 420px; padding: 32px; border: 1px solid #e9eeeb; border-radius: 16px; background: #fff; }
-        h1 { margin: 0 0 10px; font-size: 24px; }
-        p { color: #829089; line-height: 1.6; }
-        a { display: inline-block; margin-top: 12px; padding: 11px 18px; border-radius: 8px; color: #fff; background: #15966b; font-weight: 700; text-decoration: none; }
+        .error_body {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            height: 100vh;
+            width: 100%;
+            background: #f9f9f9;
+        }
+
+        .error_container .error_heading {
+            color: transparent;
+            font-size: 160px;
+            margin: 0;
+            font-weight: 900;
+            letter-spacing: 20px;
+            background-size: 100% 100%;
+            background: linear-gradient(90deg, #6b719b 38%, #9da3cc 53%, #979dce 65%);
+            -webkit-background-clip: text;
+            -moz-background-clip: text;
+            -ms-background-clip: text;
+        }
+
+        @media (max-width: 540px) {
+            .error_container .error_heading {
+                font-size: 120px;
+                letter-spacing: 10px;
+            }
+        }
+
+        .error_container .error_btn {
+            background-color: #6e749e !important;
+            border: none;
+            outline: none;
+        }
+
+        .error_container .error_btn:focus {
+            box-shadow: none !important;
+        }
+
+        .error_container .error_message,
+        .error_container .error_paragraph {
+            color: #787878;
+        }
     </style>
 </head>
 <body>
-    <main>
-        <h1>Kamu sedang offline</h1>
-        <p>Dompetku membutuhkan koneksi internet untuk memuat data keuangan dengan aman. Sambungkan internet lalu coba lagi.</p>
-        <a href="/">Coba lagi</a>
-    </main>
+<div class="error_body">
+    <div
+        class="container error_container d-flex justify-content-center align-items-center flex-column w-100 h-100 p-5 text-center">
+        <h2 class="error_message text-center mb-3">Boo! You don't have an internet connection</h2>
+        <p class="error_paragraph text-center mb-5">
+            Please check your network connection and try again.
+        </p>
+        <a href="/" class="btn btn-primary error_btn">Back to Home Page</a>
+    </div>
+</div>
 </body>
 </html>

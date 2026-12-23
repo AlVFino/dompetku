@@ -26,6 +26,7 @@ class ReportController extends Controller
         };
 
         $transactions = $request->user()->transactions()
+            ->whereDoesntHave('category', fn ($category) => $category->where('is_savings', true))
             ->with('category')
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->latest('transaction_date')
@@ -39,8 +40,28 @@ class ReportController extends Controller
                 $openingDate = Carbon::createFromFormat('Y-m', $openingBalance->month)->startOfMonth();
                 return $openingDate->gte($start) && $openingDate->lte($end);
             });
+        $savingsOpeningAmounts = DB::table('budget_allocations')
+            ->join('categories', 'budget_allocations.category_id', '=', 'categories.id')
+            ->leftJoin('budget_periods as savings_periods', 'budget_allocations.budget_period_id', '=', 'savings_periods.id')
+            ->where('budget_allocations.user_id', $request->user()->id)
+            ->where('budget_allocations.source_type', 'opening')
+            ->where('categories.is_savings', true)
+            ->where(function ($query) {
+                $query->whereNull('budget_allocations.budget_period_id')
+                    ->orWhere('savings_periods.is_manual', false);
+            })
+            ->whereBetween('budget_allocations.month', [$start->format('Y-m'), $end->format('Y-m')])
+            ->selectRaw('budget_allocations.month, SUM(budget_allocations.amount) as amount')
+            ->groupBy('budget_allocations.month')
+            ->pluck('amount', 'month');
+        $openingBalances->each(function ($openingBalance) use ($savingsOpeningAmounts) {
+            $openingBalance->main_amount = max(
+                0,
+                (float) $openingBalance->amount - (float) ($savingsOpeningAmounts[$openingBalance->month] ?? 0)
+            );
+        });
         $income = (float) $transactions->where('type', 'income')->sum('amount')
-            + (float) $openingBalances->sum('amount');
+            + (float) $openingBalances->sum('main_amount');
         $expense = (float) $transactions->where('type', 'expense')->sum('amount');
 
         $buckets = [];
@@ -71,7 +92,7 @@ class ReportController extends Controller
                 ? $openingBalance->month
                 : Carbon::createFromFormat('Y-m', $openingBalance->month)->startOfMonth()->toDateString();
             if (isset($buckets[$key])) {
-                $buckets[$key]['income'] += (float) $openingBalance->amount;
+                $buckets[$key]['income'] += (float) $openingBalance->main_amount;
             }
         }
 

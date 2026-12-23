@@ -62,21 +62,23 @@ class AuthController extends Controller
         $user = User::create($validated);
 
         foreach ([
-            ['Makan sehari-hari', false],
-            ['Bensin', false],
-            ['Kebutuhan pribadi', false],
-            ['Tabungan & dana darurat', true],
-            ['Keluarga / sosial', false],
-            ['Ngopi / hiburan', false],
-            ['Sedekah', false],
-            ['Dana cadangan', false],
-        ] as [$name, $isSavings]) {
+            'Makan sehari-hari',
+            'Bensin',
+            'Kebutuhan pribadi',
+            'Keluarga / sosial',
+            'Ngopi / hiburan',
+            'Sedekah',
+            'Dana cadangan',
+        ] as $name) {
             $user->categories()->create([
                 'name' => $name,
                 'type' => 'expense',
-                'is_savings' => $isSavings,
             ]);
         }
+        $user->tabungans()->create([
+            'name' => 'Tabungan & dana darurat',
+            'target_amount' => 0,
+        ]);
 
         Auth::login($user);
         $request->session()->regenerate();

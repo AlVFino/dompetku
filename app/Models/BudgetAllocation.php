@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BudgetAllocation extends Model
 {
     protected $fillable = [
-        'category_id', 'month', 'source_type', 'source_id', 'amount',
+        'category_id', 'month', 'budget_period_id', 'source_type', 'source_id', 'amount',
     ];
 
     protected $casts = ['amount' => 'decimal:2'];

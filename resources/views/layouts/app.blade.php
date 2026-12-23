@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="{{ asset('css/dompetku.css') }}">
     <script src="{{ asset('js/dompetku.js') }}" defer></script>
     <script src="{{ asset('js/pwa-register.js') }}" defer></script>
+    @pwaHead('pwa-source.png', '#6777ef')
 </head>
 <body>
     <div class="app-shell">
@@ -34,9 +35,12 @@
                 <a class="{{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">
                     <span class="nav-icon">▦</span> Kategori
                 </a>
-                <a class="{{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
-                    <span class="nav-icon">▤</span> Laporan
+                <a class="{{ request()->routeIs('savings.*') ? 'active' : '' }}" href="{{ route('savings.index') }}">
+                    <span class="nav-icon">◈</span> Tabungan
                 </a>
+                <!-- <a class="{{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+                    <span class="nav-icon">▤</span> Laporan
+                </a> -->
             </nav>
             <div class="sidebar-bottom">
                 <div class="user-chip">
@@ -72,5 +76,8 @@
             @yield('content')
         </main>
     </div>
+    @laravelPwa
+    @pwaUpdateNotifier
+    @pwaInstallButton
 </body>
 </html>

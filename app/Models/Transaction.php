@@ -16,6 +16,7 @@ class Transaction extends Model
         'amount',
         'description',
         'transaction_date',
+        'budget_period_id',
     ];
 
     protected $casts = [

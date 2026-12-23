@@ -15,11 +15,12 @@
                         <span class="category-item-copy">
                             <strong>{{ $category->name }}</strong>
                             <small>{{ $category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }} · {{ $category->transactions_count }} transaksi{{ $category->type === 'expense' && $hasOpeningAllocation ? ' · '.number_format($category->monthlyPercentage, 2, ',', '.').'%' : '' }}</small>
-                            @if ($category->type === 'expense')
+                            @if ($category->is_savings)
+                                <a class="text-link" href="{{ route('savings.index') }}#category-{{ $category->id }}">Kelola di Tabungan →</a>
+                            @elseif ($category->type === 'expense')
                                 <form method="POST" action="{{ route('categories.update', $category) }}" class="category-edit-form">
                                     @csrf @method('PUT')
                                     <input name="name" value="{{ $category->name }}" maxlength="80" aria-label="Nama kategori" required>
-                                    <label><input name="is_savings" type="checkbox" value="1" {{ $category->is_savings ? 'checked' : '' }}> Tabungan</label>
                                     <button class="button button-light button-small" type="submit">Simpan</button>
                                 </form>
                             @endif

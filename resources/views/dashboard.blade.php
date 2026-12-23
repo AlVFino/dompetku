@@ -17,23 +17,21 @@
             <div class="summary-heading"><span>Saldo Utama</span><span class="summary-icon">◈</span></div>
             <div class="summary-amount">Rp {{ number_format($mainBalance, 0, ',', '.') }}</div>
             <div class="balance-caption">Saldo setelah pengeluaran, tidak termasuk tabungan</div>
-            @unless ($hasMonthlyOpeningBalance)
-                <form id="opening-balance-form" class="balance-form" method="POST" action="{{ route('balance.update') }}">
+            @if (! $hasMonthlyOpeningBalance && $selectedMonth === now()->format('Y-m'))
+                <form id="opening-balance-form" class="balance-form" method="POST" action="{{ route('budget.reset') }}">
                     @csrf
-                    @method('PUT')
                     <label for="opening_balance">Saldo awal anggaran bulan terpilih</label>
                     <div class="inline-input">
-                        <input name="month" type="hidden" value="{{ $budgetMonth }}">
-                        <input id="opening_balance" name="opening_balance" type="text" inputmode="numeric" data-money-input value="{{ old('opening_balance', $monthlyOpeningBalance) }}" required>
-                        <button class="button button-light button-small" type="submit">Simpan saldo</button>
+                        <input id="opening_balance" name="opening_balance" type="text" inputmode="numeric" data-money-input value="{{ old('opening_balance', 0) }}" required>
+                        <button class="button button-light button-small" type="submit">Simpan saldo awal</button>
                     </div>
                 </form>
-            @endunless
+            @endif
         </article>
         <article class="summary-card">
-            <div class="summary-heading"><span>Saldo Tabungan</span><span class="summary-icon icon-green">◈</span></div>
+            <div class="summary-heading"><span>Total Saldo Tabungan</span><span class="summary-icon icon-green">◈</span></div>
             <div class="summary-amount">Rp {{ number_format($savingsBalance, 0, ',', '.') }}</div>
-            <div class="summary-foot"><span class="status-dot green-dot"></span> Akumulasi tabungan &amp; sisa anggaran bulan sebelumnya</div>
+            <div class="summary-foot"><span class="status-dot green-dot"></span> Seluruh saldo pool, termasuk saldo di kategori target</div>
         </article>
         <article class="summary-card">
             <div class="summary-heading"><span>Pemasukan bruto bulan terpilih</span><span class="summary-icon icon-green">↙</span></div>
@@ -49,18 +47,42 @@
 
     <section class="panel budget-panel">
         <div class="panel-heading">
-            <div><h2>Anggaran kategori · {{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $budgetMonth)->translatedFormat('F Y') }}</h2><p class="muted">Simpan saldo awal terlebih dahulu, lalu bagi nominalnya ke tiap kategori. Persentase dihitung setelah pembagian disimpan; pemasukan tambahan memilih satu kategori anggaran.</p></div>
+            <div>
+                <h2>Anggaran kategori · {{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $selectedMonth)->translatedFormat('F Y') }}</h2>
+                <p class="muted">
+                    @if ($budgetPeriod)
+                        Periode dimulai {{ \Illuminate\Support\Carbon::parse($budgetPeriod->starts_at)->translatedFormat('d F Y') }}.
+                    @endif
+                    Anggaran tidak berganti otomatis setiap bulan. Reset manual membawa sisa kategori ke periode baru; riwayat dan tabungan tetap tersimpan.
+                </p>
+            </div>
         </div>
         <form class="budget-month-form" method="GET" action="{{ route('dashboard') }}">
             <label for="budget-month">Pilih bulan anggaran</label>
-            <input id="budget-month" name="month" type="month" value="{{ $budgetMonth }}" required>
+            <input id="budget-month" name="month" type="month" value="{{ $selectedMonth }}" required>
             <button class="button button-dark button-small" type="submit">Tampilkan</button>
         </form>
+        @if ($selectedMonth === now()->format('Y-m') && $hasMonthlyOpeningBalance)
+            <form class="balance-form" method="POST" action="{{ route('budget.reset') }}">
+                @csrf
+                <label for="opening_balance">Dana baru untuk saldo awal periode</label>
+                <div class="inline-input">
+                    <input id="opening_balance" name="opening_balance" type="text" inputmode="numeric" data-money-input value="{{ old('opening_balance', 0) }}" required>
+                    <button class="button button-primary button-small" type="submit">Reset keuangan ulang</button>
+                </div>
+                <p class="muted">Sisa semua kategori non-tabungan ditambahkan ke nominal ini. Saldo lama di kategori tabungan diteruskan.</p>
+            </form>
+        @endif
         @if ($hasMonthlyOpeningBalance && ! $hasOpeningAllocation)
             <form id="opening-allocation-form" class="opening-allocation-form" method="POST" action="{{ route('balance.allocations.update') }}" data-opening-allocation-form data-opening-total="{{ $monthlyOpeningBalance }}">
                 @csrf
                 @method('PUT')
-                <input name="month" type="hidden" value="{{ $budgetMonth }}">
+                @if ($budgetPeriod)
+                    <input name="period_id" type="hidden" value="{{ $budgetPeriod->id }}">
+                    <input name="month" type="hidden" value="{{ $selectedMonth }}">
+                @else
+                    <input name="month" type="hidden" value="{{ $budgetMonth }}">
+                @endif
                 <div class="opening-allocation-heading">
                     <div><h3>Bagikan saldo awal ke kategori</h3><p class="muted">Saldo awal Rp {{ number_format($monthlyOpeningBalance, 0, ',', '.') }}. Tentukan nominal tiap kategori hingga totalnya sama.</p></div>
                 </div>
@@ -89,24 +111,27 @@
                 </div>
             @endforeach
         </div>
-        <form class="sweep-form" method="POST" action="{{ route('budget.sweep') }}">
-            @csrf
-            <input type="hidden" name="month" value="{{ $budgetMonth }}">
-            <select name="scope" aria-label="Jenis sweep">
-                <option value="month" {{ $budgetMonth >= now()->format('Y-m') ? 'disabled' : '' }}>Tutup bulan terpilih: pindahkan semua sisa ke tabungan</option>
-                <option value="category">Pindahkan sisa kategori tertentu</option>
-            </select>
-            <select name="category_id" aria-label="Kategori sumber">
-                <option value="">Pilih kategori sumber</option>
-                @foreach ($budgetCategories as $category)
-                    @if (! $category->is_savings)
-                        <option value="{{ $category->id }}">{{ $category->name }} (Rp {{ number_format($category->balance, 0, ',', '.') }})</option>
-                    @endif
-                @endforeach
-            </select>
-            <input name="amount" type="text" inputmode="numeric" data-money-input placeholder="Nominal sweep (kosongkan untuk tutup bulan)">
-            <button class="button button-primary" type="submit">Pindahkan ke tabungan</button>
-        </form>
+        @if ($budgetPeriod && $hasOpeningAllocation)
+            <form class="sweep-form" method="POST" action="{{ route('budget.sweep') }}">
+                @csrf
+                <input type="hidden" name="period_id" value="{{ $budgetPeriod->id }}">
+                <input type="hidden" name="month" value="{{ $selectedMonth }}">
+                <select name="scope" aria-label="Jenis sweep">
+                    <option value="month">Pindahkan semua sisa non-tabungan ke tabungan</option>
+                    <option value="category">Pindahkan sisa kategori tertentu</option>
+                </select>
+                <select name="category_id" aria-label="Kategori sumber">
+                    <option value="">Pilih kategori sumber</option>
+                    @foreach ($budgetCategories as $category)
+                        @if (! $category->is_savings)
+                            <option value="{{ $category->id }}">{{ $category->name }} (Rp {{ number_format($category->balance, 0, ',', '.') }})</option>
+                        @endif
+                    @endforeach
+                </select>
+                <input name="amount" type="text" inputmode="numeric" data-money-input placeholder="Nominal sweep (kosongkan untuk semua sisa)">
+                <button class="button button-primary" type="submit">Pindahkan ke tabungan</button>
+            </form>
+        @endif
     </section>
 
     <section class="content-grid dashboard-grid">
@@ -168,12 +193,6 @@
                     @endforelse
                 </div>
             </div>
-        </article>
-        <article class="panel quick-panel">
-            <div class="panel-heading"><div><h2>Aksi cepat</h2><p class="muted">Kelola keuangan lebih praktis</p></div></div>
-            <a class="quick-link" href="{{ route('transactions.create') }}"><span class="quick-icon quick-green">＋</span><span><strong>Tambah transaksi</strong><small>Catat uang masuk atau keluar</small></span><b>›</b></a>
-            <a class="quick-link" href="{{ route('categories.index') }}"><span class="quick-icon quick-purple">▦</span><span><strong>Atur kategori</strong><small>Sesuaikan kategori transaksi</small></span><b>›</b></a>
-            <a class="quick-link" href="{{ route('reports.index') }}"><span class="quick-icon quick-orange">▤</span><span><strong>Lihat laporan</strong><small>Evaluasi kondisi keuangan</small></span><b>›</b></a>
         </article>
     </section>
 

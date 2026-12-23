@@ -11,10 +11,24 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'type', 'is_savings'];
+    protected $fillable = [
+        'name',
+        'type',
+        'is_savings',
+        'is_emergency',
+        'allocation_amount',
+        'allocation_percentage',
+        'target_mode',
+        'target_amount',
+        'target_duration_months',
+    ];
 
     protected $casts = [
         'is_savings' => 'boolean',
+        'is_emergency' => 'boolean',
+        'allocation_amount' => 'integer',
+        'allocation_percentage' => 'decimal:4',
+        'target_amount' => 'decimal:2',
     ];
 
     public function user(): BelongsTo
